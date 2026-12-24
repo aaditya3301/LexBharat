@@ -1,6 +1,10 @@
+import { allowsPrivateApi } from '@/lib/private-api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(req: NextRequest) {
+  if (!allowsPrivateApi(req, true)) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
   try {
     // Check which environment variables are available
     const envCheck = {

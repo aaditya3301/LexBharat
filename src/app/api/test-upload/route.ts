@@ -1,8 +1,12 @@
+import { allowsPrivateApi } from '@/lib/private-api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { Storage } from '@google-cloud/storage';
 import { getStorage } from '@/lib/gcloud-storage';
 
 export async function GET(req: NextRequest) {
+  if (!allowsPrivateApi(req, true)) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
   try {
     console.log('Testing file upload to bucket...');
     

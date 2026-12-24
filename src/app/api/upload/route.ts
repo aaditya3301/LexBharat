@@ -1,24 +1,28 @@
+import { allowsPrivateApi } from '@/lib/private-api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { getStorage } from '@/lib/gcloud-storage';
 
 export async function POST(req: NextRequest) {
+  if (!allowsPrivateApi(req, false)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
   console.log('🚀 Upload API called');
   
   try {
     const formData = await req.formData();
-    const file = formData.get('pdfFile') as File;
+    const file = formData.get('pdfFile');
     
-    console.log('📁 File received:', file ? `${file.name} (${file.size} bytes)` : 'No file');
+    
 
-    if (!file) {
+    if (!(file instanceof File)) {
       console.log('❌ No file provided');
       return NextResponse.json({ message: 'No file provided' }, { status: 400 });
     }
 
-    if (!file.type.includes('pdf')) {
+    if (file.type !== 'application/pdf' || file.size > 10 * 1024 * 1024 || file.size === 0) {
       console.log('❌ Invalid file type:', file.type);
-      return NextResponse.json({ message: 'Only PDF files are allowed' }, { status: 400 });
+      return NextResponse.json({ message: 'Only non-empty PDF files up to 10 MiB are allowed' }, { status: 400 });
     }
 
     // Initialize Google Cloud Storage using the centralized utility
@@ -35,6 +39,9 @@ export async function POST(req: NextRequest) {
     // Convert File to Buffer
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    if (buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      return NextResponse.json({ message: 'Invalid PDF file' }, { status: 400 });
+    }
     console.log('💾 Buffer created, size:', buffer.length, 'bytes');
 
     try {

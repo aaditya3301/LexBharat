@@ -1,7 +1,11 @@
+import { allowsPrivateApi } from '@/lib/private-api-auth';
 import { NextResponse } from 'next/server';
 import { getStorage } from '@/lib/gcloud-storage';
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (!allowsPrivateApi(request, true)) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
   try {
     console.log('🔍 Testing Environment Variables...');
     
@@ -38,11 +42,9 @@ export async function GET() {
         
         // Ensure proper formatting
         privateKey = privateKey.trim();
-        
-        console.log('Private key length:', privateKey.length);
-        console.log('Private key starts with:', privateKey.substring(0, 27));
-        console.log('Private key ends with:', privateKey.substring(privateKey.length - 25));
-        
+
+
+
         const storage = getStorage();
         
         // Test bucket access

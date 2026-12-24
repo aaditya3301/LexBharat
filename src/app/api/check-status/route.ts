@@ -1,3 +1,4 @@
+import { allowsPrivateApi } from '@/lib/private-api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirestore } from '@/lib/gcloud-firestore';
 
@@ -40,6 +41,9 @@ function generateWebIntelligenceVisualization(webResults: any[]): string {
 }
 
 export async function GET(req: NextRequest) {
+  if (!allowsPrivateApi(req, false)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id'); // This is the unique filename

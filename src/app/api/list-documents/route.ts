@@ -1,7 +1,11 @@
+import { allowsPrivateApi } from '@/lib/private-api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdmin } from '@/lib/firebase-admin';
 
 export async function GET(request: NextRequest) {
+  if (!allowsPrivateApi(request, false)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
   try {
     console.log('Fetching all documents from Firestore...');
     
